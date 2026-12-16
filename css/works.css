@@ -96,13 +96,9 @@ body {
   margin: 0; max-width: 26em; font-size: clamp(14px, 1.1vw, 16px); line-height: 1.8; text-shadow: var(--edge);
 }
 .detail-go {
-  margin-top: clamp(8px, 1.6vw, 22px); padding: 6px 14px;
-  font-family: var(--pixel); font-size: clamp(16px, 1.5vw, 22px); letter-spacing: 0.08em; line-height: 1.4;
-  color: var(--go); text-decoration: none; outline: none;
+  margin-top: clamp(8px, 1.6vw, 22px); text-decoration: none;
 }
 .detail:focus { outline: none; }
-.detail-go:hover { color: #8fd0ff; }
-.detail-go:focus-visible { box-shadow: 0 0 0 2px var(--go); }
 
 /* ---------- 下：操作ガイド（○ Enter / × Back） ---------- */
 .guide {
@@ -116,7 +112,7 @@ body {
   background: transparent; border: 0; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-#btn-ok { --guide-color: var(--go); }
+#btn-ok, .detail-go { --guide-color: var(--go); }
 #btn-back { --guide-color: var(--back); }
 .guide-btn .mark, .guide-btn .guide-label { color: var(--guide-color); }
 .guide-btn .guide-label { background-image: none; color: #fff; }
