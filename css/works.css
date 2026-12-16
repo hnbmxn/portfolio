@@ -110,6 +110,7 @@ body {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px;
   font-size: clamp(14px, 1.1vw, 17px); line-height: 1; color: var(--fg);
   background: transparent; border: 0; cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 #btn-ok, .detail-go { --guide-color: var(--go); }

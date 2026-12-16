@@ -701,14 +701,14 @@ function open(fromPointer = false) {
   focusTarget.focus({ preventScroll: true });
 }
 
-function close() {
+function close(fromPointer) {
   if (mode !== 'detail' && mode !== 'opening') return;
   mode = 'closing';
   sound.fan(false);
   fade(detailEl, false);
   fade(headEl, true, 0.35);
   setTimeout(() => { if (mode !== 'detail' && mode !== 'opening') detailEl.hidden = true; }, 300 * SPEED);
-  links[sel].focus({ preventScroll: true });
+  if (!fromPointer) links[sel].focus({ preventScroll: true });
   view.close(() => { mode = 'grid'; view.updateArrows(); });
 }
 
@@ -730,14 +730,14 @@ function ok(e) {
   else if (mode === 'detail' || mode === 'opening') goLink.click();
 }
 // × 戻る：詳細画面なら一覧へ、一覧ならHOMEへ
-function back() {
+function back(fromPointer = false) {
   if (!view) { goHome(); return; }
-  if (mode === 'detail' || mode === 'opening') close();
+  if (mode === 'detail' || mode === 'opening') close(fromPointer);
   else leave();
 }
 
 okBtn.addEventListener('click', ok);
-backBtn.addEventListener('click', back);
+backBtn.addEventListener('click', (e) => back(e.detail > 0));
 
 function bindInput() {
   const { canvas: cv } = view;

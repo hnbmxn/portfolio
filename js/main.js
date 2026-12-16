@@ -5,7 +5,7 @@ const ORB_COUNT = 7;                      // 玉の数（原作は7）
 const ORB_SIZE = 1.5;                     // 玉の大きさ（1で最初の大きさ）
 const ORB_SPEED = (Math.PI * 2) / 2.8;    // 玉が輪にそって進む速さ（約2.8秒で1周）
 const TUMBLE_SPEED = Math.PI / 4.0;       // 輪そのものが回る速さ（約2.2秒ごとに横向きになる）
-const TRAIL = 0.3;                       // 光の尾（0で尾なし。1に近いほど長く残る）
+const TRAIL = 0.25;                       // 光の尾（0で尾なし。1に近いほど長く残る）
 const SP_TRAIL_SEC = 0.026;              // SPで光の尾を伸ばす時間（秒）
 const LEAVE_MS = 1250;                    // 決定してから次の画面が出るまで
 
