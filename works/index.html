@@ -41,20 +41,20 @@
     </nav>
 
     <!-- 決定後の詳細画面 -->
-    <section class="detail" id="detail" hidden aria-labelledby="detail-title">
+    <section class="detail" id="detail" tabindex="-1" hidden aria-labelledby="detail-title">
       <p class="detail-label">Portfolio</p>
       <h2 class="detail-title" id="detail-title"></h2>
       <p class="detail-desc" id="detail-desc"></p>
-      <a class="detail-go" id="detail-go" href="#">見に行く</a>
+      <a class="detail-go" id="detail-go" href="#">Enter</a>
     </section>
 
-    <!-- 操作ガイド（日本版PS2に合わせて ○決定 / ×戻る）。クリック・タップでも押せる -->
+    <!-- 操作ガイド（日本版PS2に合わせて ○ Enter / × Back）。クリック・タップでも押せる -->
     <footer class="guide">
       <button class="guide-btn" id="btn-ok" type="button">
-        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#e8484e" stroke-width="3"/></svg><span class="guide-label">決定</span>
+        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="guide-label">Enter</span>
       </button>
       <button class="guide-btn" id="btn-back" type="button">
-        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="#5b8de8" stroke-width="3" stroke-linecap="round"/></svg><span class="guide-label">戻る</span>
+        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span class="guide-label">Back</span>
       </button>
     </footer>
   </div>

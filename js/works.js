@@ -5,16 +5,17 @@
 //  model : 3Dアイコン（.glb）のファイル名。あればこれを使う。アニメーションが入っていれば常に再生する
 //  rot   : 3Dアイコンの向き [上下, 左右]（ラジアン）。書かなければ正面（+Z）を向いたまま
 //  size  : アイコンの大きさの倍率。形が細くて小さく見えるときに大きくする。書かなければ 1
+//  autoSpin : true なら一覧に出たときから詳細画面と同じ速度で回り続ける
 //  icon  : 平面アイコン（画像）のファイル名。model がないときに立方体の面に貼る
 //          model も icon もないときは、番号入りの仮の立方体になる
 //  bg    : 詳細画面の背景の4隅の色 ['左上', '右上', '左下', '右下']。書かなければ DETAIL_BG の色
 const ASSET_DIR = '../assets/works/';     // model / icon を置くフォルダ（works/index.html から見た場所）
 const WORKS = [
-  { title: '作品01', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: 'thai_elephant.glb', rot: [0.15, 0.9], size: 1.35, icon: '' },
+  { title: 'ごはんたのしい', desc: '駅前などでよく見かける怪しげな東南アジア料理店を片っ端から巡り、その感想をまとめたLPです。', url: '#', model: 'thai_elephant.glb', rot: [0.15, 0.9], size: 1.35, icon: '' },
   { title: '作品02', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
   { title: '作品03', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
   { title: '作品04', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
-  { title: '作品05', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
+  { title: '前職', desc: '前職で制作したページの一部です。デザインコーディングからSEO対策など一貫して担当いたしました。', url: 'https://karaokekan.jp/campaign/detail/1447', model: 'ps-memory-card.glb', rot: [1.28, -0.18], size: 0.75, autoSpin: true, icon: '' },
 ];
 
 // ===================== 調整用の値 =====================
@@ -28,14 +29,15 @@ const ICON_SIZE = 1;            // アイコンの大きさ（どのアイコン
 const CUBE_TILT = [0.38, -0.62]; // 立方体アイコンの傾き [上下, 左右]。3つの面が見える角度
 const POP_STAGGER = 0.08;       // 登場のとき、アイコンが1つ出るごとの間隔（秒）
 const LIGHT_POWER = 1;          // 選択中のライトの強さ（0で消える）
-const GLOW_SIZE = 2.6;          // 下の光の大きさ（アイコン何個ぶんか）
+const GLOW_SIZE = 2.0;          // 下の光の大きさ（アイコン何個ぶんか）
 const GLOW_SOFT = 4.0;          // 光の消え方。小さいほど外までふんわり広がり、大きいほど中心に集まる
 const GLOW_GRAIN = 0.1;         // ざらつきの強さ（0でなし）
-const DETAIL_SPIN = 0.9;        // 詳細画面でアイコンが回る速さ（ラジアン/秒。6.28で1秒に1周）
+const DETAIL_SPIN = 0.9;        // 詳細画面と autoSpin の回転速度（ラジアン/秒。6.28で1秒に1周）
 const DIM = 0.18;               // 詳細画面で、選んでいないアイコンをどこまで薄くするか（0で消える、1でそのまま）
 const GRID_BG = ['#787878', '#26261a', '#474747', '#12120c'];   // 一覧の背景 [左上, 右上, 左下, 右下]（参照画像の4隅から拾った色）
-const DETAIL_BG = ['#b8283f', '#2a9c48', '#2b2bc8', '#1a8c6a']; // 詳細画面の背景（作品ごとに bg で変えられる）
+const DETAIL_BG = ['#680708', '#005500', '#06005c', '#434146']; // 左上・右上・左下・右下 // 詳細画面の背景（作品ごとに bg で変えられる）
 const RENDER_WIDTH = 640;       // 3Dを描く横の解像度（px）。小さいほど昔のゲームのようににじむ。0で画面どおりくっきり
+const SP_RENDER_SCALE = 0.55;    // SPの3D描画倍率。0.5で1画素が画面上の約2pxに広がる
 const AMBIENT = 3.2;            // 全体を照らす光の強さ。大きいほど陰影が弱く、のっぺり明るくなる
 const SIDE_LIGHT = 0.5;         // 斜め上からの光の強さ。大きいほど陰影がはっきりする
 const ENV_POWER = 1;            // 3Dアイコン（.glb）に映り込む景色の明るさ。金属が暗いときは上げる
@@ -402,7 +404,7 @@ async function createView() {
     it.spin.add(holder);
   }
 
-  //  root : 置き場所と大きさ（一覧 ⇄ 詳細で動く） / spin : 詳細画面での回転
+  //  root : 置き場所と大きさ（一覧 ⇄ 詳細で動く） / spin : アイコンの回転
   const items = WORKS.map((w, i) => {
     const root = new THREE.Group();
     const spin = new THREE.Group();
@@ -439,11 +441,12 @@ async function createView() {
   function layout() {
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
-    // RENDER_WIDTH があれば、その横幅ぶんの細かさで描いてから画面いっぱいに引き伸ばす（にじんだ昔の画質になる）
-    renderer.setPixelRatio(RENDER_WIDTH > 0 ? Math.min(RENDER_WIDTH / W, 2) : Math.min(window.devicePixelRatio || 1, 2));
+    L.sp = mqSP.matches;
+    // SPでも、幅1280pxのPCを横640pxで描いたときと同じ粒の大きさにそろえる
+    const renderWidth = L.sp ? Math.min(RENDER_WIDTH, W * SP_RENDER_SCALE) : RENDER_WIDTH;
+    renderer.setPixelRatio(renderWidth > 0 ? Math.min(renderWidth / W, 2) : Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(W, H, false);
     const aspect = W / H;
-    L.sp = mqSP.matches;
     L.cols = L.sp ? COLS_SP : COLS;
     L.rows = Math.min(ROWS_VISIBLE, Math.ceil(N / L.cols)); // 行が少ないときは、ある行だけで画面の中央にそろえる
 
@@ -547,17 +550,21 @@ async function createView() {
     for (const it of items) {
       slot(it.i, pos);
       let s = it.pop * it.vis;
-      if (it.i === sel && D.t > 0) {
-        // 選んだアイコンは、一覧の位置から詳細画面の位置へ移りながら大きくなり、回る
+      const inDetail = it.i === sel && D.t > 0;
+      if (inDetail) {
+        // 選んだアイコンは、一覧の位置から詳細画面の位置へ移りながら大きくなる
         pos.lerp(L.detail, D.t);
         s *= 1 + (L.detailScale - 1) * D.t;
-        it.spin.rotation.y = D.spin;
-      } else {
-        it.spin.rotation.y = 0;
       }
       it.root.position.copy(pos);
       it.root.scale.setScalar(Math.max(s, 1e-4));
       it.root.visible = s > 0.002;
+      // 常時回転する作品は、詳細を開閉しても同じ角度から回し続ける
+      if (it.w.autoSpin && !reduceMotion) {
+        if (it.root.visible) it.spin.rotation.y += dt * DETAIL_SPIN;
+      } else {
+        it.spin.rotation.y = inDetail ? D.spin : 0;
+      }
       const dim = it.i === sel ? 1 : 1 - (1 - DIM) * D.t;
       if (dim !== it.dim) {
         it.dim = dim;
@@ -672,7 +679,7 @@ function moveRows(n) {
   select(Math.max(0, Math.min(N - 1, sel + n * view.cols)), { focus: true });
 }
 
-function open() {
+function open(fromPointer = false) {
   if (mode !== 'grid') return;
   mode = 'opening';
   const w = WORKS[sel];
@@ -686,7 +693,9 @@ function open() {
   detailEl.hidden = false;
   detailEl.style.opacity = '0';
   fade(detailEl, true, 0.45);
-  goLink.focus({ preventScroll: true });
+  // タップ時は詳細全体にフォーカスし、Tabでリンクへ進めるようにする。
+  const focusTarget = fromPointer ? detailEl : goLink;
+  focusTarget.focus({ preventScroll: true });
 }
 
 function close() {
@@ -713,8 +722,8 @@ function leave() {
 }
 
 // ○ 決定
-function ok() {
-  if (mode === 'grid') open();
+function ok(e) {
+  if (mode === 'grid') open(e.detail > 0);
   else if (mode === 'detail' || mode === 'opening') goLink.click();
 }
 // × 戻る：詳細画面なら一覧へ、一覧ならHOMEへ
@@ -755,7 +764,7 @@ function bindInput() {
     if (Math.hypot(dx, dy) > 10) return;
     const i = view.pick(e.clientX, e.clientY);
     if (i < 0) return;
-    if (i === sel) open();
+    if (i === sel) open(true);
     else select(i);
   });
 
@@ -776,7 +785,7 @@ function bindInput() {
       e.preventDefault();
       if (mode !== 'grid') return;
       select(i);
-      open();
+      open(e.detail > 0);
     });
   });
 

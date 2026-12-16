@@ -6,7 +6,8 @@
   color-scheme: dark;
   --fg: #f4f4f2;
   --yellow: #f2df4a;           /* 選択中の作品名（PS2の黄色い文字） */
-  --go: #56b8ff;               /* 詳細画面の「見に行く」 */
+  --go: #5b8de8;               /* 詳細画面の「見に行く」 */
+  --back: #e8484e;
   --go-glow: rgba(86, 184, 255, 0.65);
   --arrow: #2f62ff;            /* 上下にまだ行があるときの▲▼ */
   --outline: rgba(0, 0, 0, 0.8);
@@ -18,7 +19,7 @@
   /* 文字のふち（PS2の文字は黒いふちどり付き） */
   --edge: 1px 1px 0 var(--outline), -1px 1px 0 var(--outline), 1px -1px 0 var(--outline), -1px -1px 0 var(--outline), 0 2px 6px rgba(0, 0, 0, 0.45);
   /* グラデーション文字用のふち。text-shadow だと透明な文字の中に透けるので、filter で外側だけに付ける */
-  --edge-filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  --edge-filter: drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
   --pad-x: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 
@@ -98,24 +99,29 @@ body {
   margin-top: clamp(8px, 1.6vw, 22px); padding: 6px 14px;
   font-family: var(--pixel); font-size: clamp(16px, 1.5vw, 22px); letter-spacing: 0.08em; line-height: 1.4;
   color: var(--go); text-decoration: none; outline: none;
-  text-shadow: var(--edge), 0 0 14px var(--go-glow);
 }
+.detail:focus { outline: none; }
 .detail-go:hover { color: #8fd0ff; }
 .detail-go:focus-visible { box-shadow: 0 0 0 2px var(--go); }
 
-/* ---------- 下：操作ガイド（○決定 / ×戻る） ---------- */
+/* ---------- 下：操作ガイド（○ Enter / × Back） ---------- */
 .guide {
   position: absolute; left: 0; right: 0; bottom: max(clamp(14px, 2.6vw, 36px), env(safe-area-inset-bottom, 0px));
   display: flex; justify-content: center; gap: clamp(20px, 3vw, 44px);
 }
+#detail:not([hidden]) ~ .guide #btn-ok { display: none; }
 .guide-btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px;
   font-size: clamp(14px, 1.1vw, 17px); line-height: 1; color: var(--fg);
   background: transparent; border: 0; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+#btn-ok { --guide-color: var(--go); }
+#btn-back { --guide-color: var(--back); }
+.guide-btn .mark, .guide-btn .guide-label { color: var(--guide-color); }
+.guide-btn .guide-label { background-image: none; color: #fff; }
 .guide-btn:hover { color: #fff; filter: brightness(1.15); }
-.guide-btn:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+.guide-btn:focus-visible { outline: 2px solid var(--guide-color); outline-offset: 2px; }
 .mark { width: 1.25em; height: 1.25em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
 
 /* ---------- SP（幅640px以下）：詳細は「上にアイコン、下に文字」 ---------- */
