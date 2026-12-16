@@ -79,6 +79,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--pi
 .sound[aria-pressed="true"] .lamp { background: var(--sel); box-shadow: 0 0 8px var(--sel); }
 
 @media (max-width: 640px) {
+  /* 光の細かいざらつきだけを和らげ、メニューのドット文字はそのまま残す */
+  #orbs { filter: blur(0.5px); }
   /* SP版：玉の輪の右寄りに選択肢をかぶせる（PS2の配置）。選択肢は縦に回るドラム（動きはmain.jsの「SP版の回る選択肢」） */
   .stage { --orb-w: min(44vw, 180px); flex-direction: row; gap: 0; touch-action: none; }
   .orb-anchor { width: var(--orb-w); }

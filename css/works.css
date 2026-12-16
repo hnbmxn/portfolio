@@ -122,10 +122,23 @@ body {
 
 /* ---------- SP（幅640px以下）：詳細は「上にアイコン、下に文字」 ---------- */
 @media (max-width: 640px) {
-  .sel-title { max-width: 55%; }
-  /* アイコンの下の端（--icon-bottom、works.jsが計算）から少しあけて文字を始める。+ 16px がアイコンとのすき間 */
-  .detail { top: calc(var(--icon-bottom, 45%) + 16px); left: var(--pad-x); right: var(--pad-x); transform: none; }
-  .detail-desc { font-size: 14px; line-height: 1.75; }
+  :root {
+    --pad-x: max(clamp(22px, 7vw, 36px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --guide-bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+  }
+  .head { top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px)); padding-inline: 0; gap: 12px; }
+  .sel-title { min-width: 0; max-width: 55%; overflow-wrap: anywhere; }
+  .guide { bottom: var(--guide-bottom); }
+  /* アイコンと下部のBackの間に説明を収める。長い場合だけここをスクロール */
+  .detail {
+    --detail-top: calc(var(--icon-bottom, 45%) + 16px);
+    top: var(--detail-top); left: var(--pad-x); right: var(--pad-x); transform: none;
+    max-height: calc(100% - var(--detail-top) - var(--guide-bottom) - 50px);
+    overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+    padding: 4px; box-sizing: border-box;
+  }
+  .detail > * { flex-shrink: 0; }
+  .detail-desc { font-size: 14px; line-height: 1.75; text-wrap: balance; }
 }
 
 /* ---------- WebGLが使えないとき：作品一覧をそのまま表示する ---------- */

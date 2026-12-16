@@ -5,7 +5,8 @@ const ORB_COUNT = 7;                      // 玉の数（原作は7）
 const ORB_SIZE = 1.5;                     // 玉の大きさ（1で最初の大きさ）
 const ORB_SPEED = (Math.PI * 2) / 2.8;    // 玉が輪にそって進む速さ（約2.8秒で1周）
 const TUMBLE_SPEED = Math.PI / 4.0;       // 輪そのものが回る速さ（約2.2秒ごとに横向きになる）
-const TRAIL = 0.4;                       // 光の尾（0で尾なし。1に近いほど長く残る）
+const TRAIL = 0.3;                       // 光の尾（0で尾なし。1に近いほど長く残る）
+const SP_TRAIL_SEC = 0.026;              // SPで光の尾を伸ばす時間（秒）
 const LEAVE_MS = 1250;                    // 決定してから次の画面が出るまで
 
 // 環境音（SOUND ON のときに流れる、海や風のような音）
@@ -212,10 +213,12 @@ async function createOrbs() {
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   camera.position.z = 10;
 
-  // 前のフレームを薄く残して光の尾を出す
+  // PCは前のフレームを残し、SPは玉の移動方向に沿って尾を描く
+  const mqSP = window.matchMedia('(max-width: 640px)');
+  const afterimage = new AfterimagePass(reduceMotion ? 0.5 : TRAIL);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new AfterimagePass(reduceMotion ? 0.5 : TRAIL));
+  composer.addPass(afterimage);
   composer.addPass(new OutputPass());
 
   // 玉は「芯」と「にじみ」の2枚のぼかし画像を加算合成で重ねる
@@ -233,11 +236,18 @@ async function createOrbs() {
   const coreTex = glowTexture(64, [[0, 'rgba(255,255,255,1)'], [0.22, 'rgba(225,244,255,0.95)'], [0.5, 'rgba(130,195,255,0.35)'], [1, 'rgba(60,120,220,0)']]);
   const haloTex = glowTexture(128, [[0, 'rgba(110,175,255,0.55)'], [0.35, 'rgba(60,125,230,0.22)'], [1, 'rgba(20,60,160,0)']]);
   const material = (map) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+  const tails = new THREE.Group();
+  scene.add(tails);
   const orbs = Array.from({ length: ORB_COUNT }, () => {
     const halo = new THREE.Sprite(material(haloTex));
     const core = new THREE.Sprite(material(coreTex));
     scene.add(halo, core);
-    return { halo, core };
+    const tail = Array.from({ length: 3 }, () => {
+      const sprite = new THREE.Sprite(material(coreTex));
+      tails.add(sprite);
+      return sprite;
+    });
+    return { halo, core, tail };
   });
 
   // GSAPで動かすのはこの数値だけ。玉の位置は毎フレームここから計算する
@@ -266,7 +276,12 @@ async function createOrbs() {
   let gT = 0;
 
   let W = 1, H = 1, k = 1; // k = 画面1pxあたりの3D空間の長さ
+  let resetTail = true;
+  const trailOffset = new THREE.Vector3();
   function resize() {
+    afterimage.enabled = !mqSP.matches;
+    tails.visible = mqSP.matches && !reduceMotion && TRAIL > 0;
+    resetTail = true;
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -282,7 +297,7 @@ async function createOrbs() {
   new ResizeObserver(resize).observe(canvas);
 
   function frame(nowMs) {
-    const dt = Math.min((nowMs - last) / 1000, 0.05);
+    const dt = Math.max(0, Math.min((nowMs - last) / 1000, 0.05));
     last = nowMs;
     t += dt * motion;
     ringPhase += dt * ORB_SPEED * P.speed * motion;
@@ -312,7 +327,8 @@ async function createOrbs() {
       const ang = ringPhase + rel;
       v.set(Math.cos(ang) * R, Math.sin(ang) * R, 0).applyQuaternion(quat);
       const d = (v.z / R + 1) / 2; // 0 = 奥、1 = 手前
-      const { core, halo } = orbs[i];
+      const { core, halo, tail } = orbs[i];
+      if (tails.visible) trailOffset.copy(core.position);
       core.position.set(cx + v.x, cy + v.y, v.z);
       halo.position.copy(core.position);
       const s = baseR * P.size * ORB_SIZE;
@@ -321,8 +337,25 @@ async function createOrbs() {
       halo.scale.setScalar(s * 0.8 * (0.85 + 0.3 * d));
       core.material.opacity = P.glow * (0.3 + 0.7 * d);
       halo.material.opacity = P.glow * (0.45 + 0.25 * d);
+
+      if (tails.visible) {
+        // 前回の位置から速度を求め、フレーム間隔が変わっても尾の長さをそろえる
+        const width = Math.max(core.scale.x, 1e-6);
+        trailOffset.sub(core.position).multiplyScalar(resetTail || dt <= 0 ? 0 : SP_TRAIL_SEC / dt);
+        trailOffset.clampLength(0, width * 0.75);
+        const strength = TRAIL * Math.min(1, trailOffset.length() / (width * 0.45));
+        core.material.opacity *= 1 - strength * 0.45;
+        for (let j = 0; j < tail.length; j++) {
+          const u = (j + 1) / tail.length;
+          const dot = tail[j];
+          dot.position.copy(core.position).addScaledVector(trailOffset, u);
+          dot.scale.setScalar(width * (1 + 0.12 * u));
+          dot.material.opacity = core.material.opacity * strength * (0.8 - 0.65 * u);
+        }
+      }
     }
 
+    resetTail = false;
     composer.render();
     requestAnimationFrame(frame);
   }
@@ -341,6 +374,7 @@ async function createOrbs() {
       const f = FORMATIONS[key];
       Object.assign(P, { ...f, spread: 0, radius: f.radius * 0.6, glow: 0, size: 1, speed: 1, nudgeY: nudge });
       ringPhase = Math.random() * Math.PI * 2;
+      resetTail = true;
       gT = 0;
       to(P, { glow: 1, duration: 0.5, ease: 'power1.out' });
       to(P, { spread: f.spread, radius: f.radius, duration: reduceMotion ? 0.4 : 1.4, ease: 'power2.out' });

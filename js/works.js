@@ -11,7 +11,7 @@
 //  bg    : 詳細画面の背景の4隅の色 ['左上', '右上', '左下', '右下']。書かなければ DETAIL_BG の色
 const ASSET_DIR = '../assets/works/';     // model / icon を置くフォルダ（works/index.html から見た場所）
 const WORKS = [
-  { title: 'ごはんたのしい', desc: '駅前などでよく見かける怪しげな東南アジア料理店を片っ端から巡り、その感想をまとめたLPです。', url: '#', model: 'thai_elephant.glb', rot: [0.15, 0.9], size: 1.35, icon: '' },
+  { title: 'ごはんたのしい', desc: '駅前などでよく見かける怪しげな東南アジア料理店を巡り、その感想をまとめたLPです。', url: '#', model: 'thai_elephant.glb', rot: [0.15, 0.9], size: 1.35, icon: '' },
   { title: '作品02', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
   { title: '作品03', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
   { title: '作品04', desc: 'ここに作品の紹介文が入ります。どんな作品で、何を担当したかを2〜3行でまとめます。', url: '#', model: '', icon: '' },
@@ -21,6 +21,7 @@ const WORKS = [
 // ===================== 調整用の値 =====================
 const COLS = 5;                 // PCの列数（参照元と同じ5列）
 const COLS_SP = 3;              // SP（幅640px以下）の列数
+const SP_GRID_WIDTH = 0.82;     // SPの一覧が画面の横幅に占める割合
 const ROWS_VISIBLE = 4;         // 一度に見える行数。これより行が多いと、▲▼が出てスクロールする
 const GAP_X = 1.4;             // アイコンの横の間隔
 const GAP_Y = 1.35;             // アイコンの縦の間隔
@@ -450,11 +451,11 @@ async function createView() {
     L.cols = L.sp ? COLS_SP : COLS;
     L.rows = Math.min(ROWS_VISIBLE, Math.ceil(N / L.cols)); // 行が少ないときは、ある行だけで画面の中央にそろえる
 
-    // グリッドが画面の横（PC 60% / SP 90%）・縦（PC 64% / SP 56%）に収まる距離までカメラを引く
+    // グリッドが画面の横（PC 60% / SP_GRID_WIDTH）・縦（PC 64% / SP 56%）に収まる距離までカメラを引く
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const gridW = (L.cols - 1) * GAP_X + ICON_SIZE * 1.4;
     const gridH = ((L.rows - 1) * GAP_Y + ICON_SIZE * 1.4) * Math.cos(TILT);
-    const camZ = Math.max(gridW / 2 / ((L.sp ? 0.9 : 0.6) * tan * aspect), gridH / 2 / ((L.sp ? 0.56 : 0.64) * tan));
+    const camZ = Math.max(gridW / 2 / ((L.sp ? SP_GRID_WIDTH : 0.6) * tan * aspect), gridH / 2 / ((L.sp ? 0.56 : 0.64) * tan));
     camera.aspect = aspect;
     camera.position.set(0, 0, camZ);
     camera.lookAt(0, 0, 0);
@@ -466,8 +467,9 @@ async function createView() {
     const hh = dist * tan;
     const hw = hh * aspect;
     if (L.sp) {
-      L.detail.set(0, hh * 0.25, camZ - dist);   // 0.25 = 画面の中心からどれだけ上に置くか（大きいほど上）
-      L.detailScale = Math.min(hh * 0.56, hw * 0.9) / ICON_SIZE;
+      // 縦が短い端末ではアイコンをもう少し上に寄せて説明文の場所を確保する
+      L.detail.set(0, hh * (H < 680 ? 0.38 : 0.3), camZ - dist);
+      L.detailScale = Math.min(hh * 0.5, hw * 0.82) / ICON_SIZE;
     } else {
       L.detail.set(-hw * 0.46, 0, camZ - dist);
       L.detailScale = Math.min(hh * 0.72, hw * 0.55) / ICON_SIZE;
@@ -691,6 +693,7 @@ function open(fromPointer = false) {
   view.updateArrows();
   fade(headEl, false);
   detailEl.hidden = false;
+  detailEl.scrollTop = 0;
   detailEl.style.opacity = '0';
   fade(detailEl, true, 0.45);
   // タップ時は詳細全体にフォーカスし、Tabでリンクへ進めるようにする。
