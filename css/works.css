@@ -99,6 +99,8 @@ body {
   margin-top: clamp(8px, 1.6vw, 22px); text-decoration: none;
 }
 .detail:focus { outline: none; }
+/* 開閉中は、アイコンを押した指がそのまま説明文やEnterに当たらないようにする */
+.detail.is-transitioning, .detail.is-transitioning .detail-go { pointer-events: none; }
 
 /* ---------- 下：操作ガイド（○ Enter / × Back） ---------- */
 .guide {
@@ -136,6 +138,7 @@ body {
     top: var(--detail-top); left: var(--pad-x); right: var(--pad-x); transform: none;
     max-height: calc(100% - var(--detail-top) - var(--guide-bottom) - 50px);
     overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+    touch-action: manipulation;
     padding: 4px; box-sizing: border-box;
   }
   .detail > * { flex-shrink: 0; }

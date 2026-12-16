@@ -32,7 +32,7 @@ const POP_STAGGER = 0.08;       // 登場のとき、アイコンが1つ出る�
 const LIGHT_POWER = 1;          // 選択中のライトの強さ（0で消える）
 const GLOW_SIZE = 2.0;          // 下の光の大きさ（アイコン何個ぶんか）
 const GLOW_SOFT = 4.0;          // 光の消え方。小さいほど外までふんわり広がり、大きいほど中心に集まる
-const GLOW_GRAIN = 0.1;         // ざらつきの強さ（0でなし）
+const GLOW_GRAIN = 0.06;         // ざらつきの強さ（0でなし）
 const DETAIL_SPIN = 0.9;        // 詳細画面と autoSpin の回転速度（ラジアン/秒。6.28で1秒に1周）
 const DIM = 0.18;               // 詳細画面で、選んでいないアイコンをどこまで薄くするか（0で消える、1でそのまま）
 const GRID_BG = ['#787878', '#26261a', '#474747', '#12120c'];   // 一覧の背景 [左上, 右上, 左下, 右下]（参照画像の4隅から拾った色）
@@ -198,6 +198,7 @@ $('#count').textContent = `${N} WORKS`;
 
 let mode = 'boot'; // boot → intro → grid ⇄ (opening → detail → closing)。HOMEへ戻るときは leaving
 let sel = 0;
+let leaveAfterClose = false;
 
 // ===================== 3D（Three.js / WebGL） =====================
 async function createView() {
@@ -624,6 +625,7 @@ async function createView() {
         if (it.i === sel) to(G, { on: 1, duration: 0.5 });
         await wait(POP_STAGGER);
       }
+      if (mode !== 'intro') return;
       items.forEach((it) => { if (it.visTarget === 0) it.pop = 1; }); // 見えていない行は、スクロールで出すときにポンと出る
       loadingEl.classList.remove('is-on');
       to(G, { on: 1, duration: 0.3 });
@@ -638,10 +640,10 @@ async function createView() {
     },
 
     // 決定：背景が作品の色に変わり、アイコンが左へ移って大きくなり、右に詳細が出る
-    open() {
+    open(done) {
       const w = WORKS[sel];
       paintBg(w.bg || DETAIL_BG, 0.7);
-      to(D, { t: 1, duration: 0.8, ease: 'power3.inOut', overwrite: 'auto', onComplete: () => { if (mode === 'opening') mode = 'detail'; } });
+      to(D, { t: 1, duration: 0.8, ease: 'power3.inOut', overwrite: 'auto', onComplete: done });
     },
 
     // 戻る：逆の動きで一覧へ。回転はちょうど正面を向くところで止める
@@ -689,7 +691,12 @@ function open(fromPointer = false) {
   detailDesc.textContent = w.desc;
   goLink.href = w.url || '#';
   sound.fan(true);
-  view.open();
+  detailEl.classList.add('is-transitioning');
+  view.open(() => {
+    if (mode !== 'opening') return;
+    mode = 'detail';
+    detailEl.classList.remove('is-transitioning');
+  });
   view.updateArrows();
   fade(headEl, false);
   detailEl.hidden = false;
@@ -705,11 +712,20 @@ function close(fromPointer) {
   if (mode !== 'detail' && mode !== 'opening') return;
   mode = 'closing';
   sound.fan(false);
+  detailEl.classList.add('is-transitioning');
   fade(detailEl, false);
   fade(headEl, true, 0.35);
   setTimeout(() => { if (mode !== 'detail' && mode !== 'opening') detailEl.hidden = true; }, 300 * SPEED);
   if (!fromPointer) links[sel].focus({ preventScroll: true });
-  view.close(() => { mode = 'grid'; view.updateArrows(); });
+  view.close(() => {
+    mode = 'grid';
+    if (leaveAfterClose) {
+      leaveAfterClose = false;
+      leave();
+    } else {
+      view.updateArrows();
+    }
+  });
 }
 
 function leave() {
@@ -733,6 +749,8 @@ function ok(e) {
 function back(fromPointer = false) {
   if (!view) { goHome(); return; }
   if (mode === 'detail' || mode === 'opening') close(fromPointer);
+  // 一覧のボタンが先に表示されるため、閉じ終わるまで次のBackを1回分だけ保留する。
+  else if (mode === 'closing') leaveAfterClose = true;
   else leave();
 }
 
@@ -752,6 +770,10 @@ function bindInput() {
 
   // タップ：1回目で選択、選択中をもう一度タップで決定。縦にスワイプすると行が動く
   let press = null;
+  // アイコンの操作はpointerupで完結する。タップ後の疑似クリックとズームをcanvas内だけで抑える。
+  cv.addEventListener('touchend', (e) => {
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
   cv.addEventListener('pointerdown', (e) => { if (e.isPrimary) press = { x: e.clientX, y: e.clientY }; });
   cv.addEventListener('pointercancel', () => { press = null; });
   cv.addEventListener('pointerup', (e) => {
